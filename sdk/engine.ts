@@ -282,7 +282,7 @@ export class DriveSafeEngine {
 
     return {
       version: '1.0.0',
-      sdkVersion: 'drivesafe-core-v2.4.0',
+      sdkVersion: 'drivesafe-core-1.0.0',
       driverSessionId: this.sessionId,
       timestampStart: this.sessionStartTime,
       timestampEnd: Date.now(),

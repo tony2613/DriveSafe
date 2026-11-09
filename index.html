@@ -17,7 +17,7 @@
           </div>
         </div>
         <div class="nav-metrics">
-          <div class="metric-pill"><span class="dot live-pulse"></span><span class="label">SDK CORE:</span><span class="val" id="sdk-version-badge">v2.4-STABLE</span></div>
+          <div class="metric-pill"><span class="dot live-pulse"></span><span class="label">SDK CORE:</span><span class="val" id="sdk-version-badge">v1.0.0-PROTOTYPE</span></div>
           <div class="metric-pill hotspot-pill" id="global-hotspot-pill"><span class="label">BTP HOTSPOT:</span><span class="val" id="global-hotspot-status">STANDARD ZONE</span></div>
           <button class="btn-primary" id="btn-export-payload"><span>🔐 Export Insurer Payload</span></button>
         </div>
@@ -108,10 +108,10 @@
         </section>
         <section class="panel audit-panel">
           <div class="panel-header"><h2>📜 Real-Time Security Logs</h2><button class="btn-sm" id="btn-clear-logs">Clear</button></div>
-          <div class="telemetry-log-stream" id="log-stream"><div class="log-entry system"><span class="time">[INIT]</span><span class="msg">DriveSafe Core SDK v2.4 initialized. Telematics thread active.</span></div></div>
+          <div class="telemetry-log-stream" id="log-stream"><div class="log-entry system"><span class="time">[INIT]</span><span class="msg">DriveSafe Core SDK v1.0.0 initialized. Telematics thread active.</span></div></div>
           <div class="insurer-compliance-box">
             <div class="ins-header"><span>Commercial Insurer Status</span><span class="ins-badge" id="ins-discount-badge">ELIGIBLE FOR -20% PREMIUM</span></div>
-            <p class="ins-desc">All touch infractions, GPS stamps, and BTP hotspot crossings are digitally signed and AES encrypted for tamper-proof underwriter audits.</p>
+            <p class="ins-desc">Touch infractions, GPS stamps and BTP hotspot crossings are compiled into a structured, signed-ready session payload for underwriter audits. (Demo encoding in prototype — see README.)</p>
           </div>
         </section>
       </main>
