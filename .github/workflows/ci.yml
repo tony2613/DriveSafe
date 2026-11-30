@@ -16,5 +16,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
-      - run: npx --yes tsx@4.20.6 --test tests/*.test.ts
+      - name: Typecheck and production build
+        run: npm run build
+      - name: SDK regression tests
+        run: npx --yes tsx@4.20.6 --test tests/*.test.ts
