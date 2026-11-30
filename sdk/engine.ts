@@ -7,7 +7,7 @@ import {
   EncryptedPayload,
   StrikeSeverity
 } from './types';
-import { findMatchingHotspot } from './hotspots';
+import { calculateHaversineDistanceMeters, findMatchingHotspot } from './hotspots';
 
 export type StateChangeListener = (state: TouchShieldState) => void;
 export type InfractionListener = (infraction: InfractionEvent) => void;
@@ -34,6 +34,8 @@ export class DriveSafeEngine {
   private speedSumKmh: number = 0;
   private hotspotTransitsCount: number = 0;
   private lastKnownHotspotId: string | null = null;
+  private lastGpsReading: { timestamp: number; latitude: number; longitude: number } | null = null;
+  private totalDistanceKm = 0;
 
   constructor(customConfig?: DriveSafeConfig) {
     this.config = {
@@ -102,15 +104,52 @@ export class DriveSafeEngine {
     this.speedSamplesCount++;
     this.speedSumKmh += speed;
 
+    // Accumulate GPS distance only from valid, time-ordered and physically plausible fixes.
+    const validGps =
+      Number.isFinite(reading.latitude) &&
+      Number.isFinite(reading.longitude) &&
+      reading.latitude >= -90 && reading.latitude <= 90 &&
+      reading.longitude >= -180 && reading.longitude <= 180 &&
+      Number.isFinite(reading.timestamp);
+
+    if (validGps) {
+      if (this.lastGpsReading && reading.timestamp > this.lastGpsReading.timestamp) {
+        const elapsedHours = (reading.timestamp - this.lastGpsReading.timestamp) / 3600000;
+        if (elapsedHours <= 1 / 12) {
+          const segmentMeters = calculateHaversineDistanceMeters(
+            this.lastGpsReading.latitude,
+            this.lastGpsReading.longitude,
+            reading.latitude,
+            reading.longitude
+          );
+          const impliedSpeedKmh = segmentMeters / 1000 / elapsedHours;
+          // Ignore GPS drift under 5m and jumps implying travel above 200 km/h.
+          if (segmentMeters >= 5 && impliedSpeedKmh <= 200) {
+            this.totalDistanceKm += segmentMeters / 1000;
+          }
+        }
+      }
+      this.lastGpsReading = {
+        timestamp: reading.timestamp,
+        latitude: reading.latitude,
+        longitude: reading.longitude
+      };
+    }
+
     // Geofence check against BTP Hotspot Matrix
     const hotspot = findMatchingHotspot(reading.latitude, reading.longitude);
     const wasInHotspot = this.state.isInHotspot;
     this.state.isInHotspot = hotspot !== null;
     this.state.activeHotspot = hotspot;
 
-    if (hotspot && hotspot.id !== this.lastKnownHotspotId) {
-      this.hotspotTransitsCount++;
+    if (hotspot) {
+      if (hotspot.id !== this.lastKnownHotspotId) {
+        this.hotspotTransitsCount++;
+      }
       this.lastKnownHotspotId = hotspot.id;
+    } else {
+      // Reset after exiting a hotspot so a later re-entry counts as a new transit.
+      this.lastKnownHotspotId = null;
     }
 
     // State Transition Logic
@@ -256,7 +295,7 @@ export class DriveSafeEngine {
   }
 
   /**
-   * Generates a tamper-proof encrypted telematics payload for commercial insurer verification
+   * Generates a demo insurer audit payload. Signature and blob fields are not cryptographic.
    */
   public generateInsurerAuditPayload(): EncryptedPayload {
     const avgSpeed =
@@ -286,7 +325,7 @@ export class DriveSafeEngine {
       driverSessionId: this.sessionId,
       timestampStart: this.sessionStartTime,
       timestampEnd: Date.now(),
-      totalDistanceKm: Number((avgSpeed * ((Date.now() - this.sessionStartTime) / 3600000)).toFixed(2)),
+      totalDistanceKm: Number(this.totalDistanceKm.toFixed(3)),
       maxSpeedKmh: Math.round(this.maxSpeedObserved),
       avgSpeedKmh: avgSpeed,
       totalInfractions: this.state.totalInfractionsBlocked,
