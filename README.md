@@ -1,75 +1,84 @@
 # DriveSafe SDK
 
-> Speed-gated touch enforcement for gig-economy driver apps — a B2B SDK that keeps riders' eyes on the road, and turns telematics into insurer-grade safety data.
+> Speed-gated touch enforcement for gig-economy driver apps — a B2B SDK concept with a working core prototype and interactive mobile-friendly simulator.
 
-**Status: working prototype.** Core SDK engine and an interactive web simulator are implemented and functional. Not yet integrated with a production driver app.
+**Status: prototype / investor demo.** The TypeScript core engine and web simulator are implemented. The simulator uses synthetic speed and GPS inputs; this repository is not yet integrated with a production driver application or a live telematics device.
 
----
+## What the prototype demonstrates
 
-## The problem
+- Speed-gated touch shield (default threshold: 15 km/h).
+- Stationary debounce before unlocking after a stop.
+- Always-available SOS and navigation touch targets.
+- Driver infraction and strike tracking.
+- Bengaluru hotspot geofencing using Haversine distance.
+- Session metrics and demo insurer audit payload export.
+- Mobile-responsive simulator suitable for an investor walkthrough.
 
-Delivery and ride-hailing riders interact with order chats, earnings screens and navigation while riding. Consumer "do not disturb while driving" modes are optional, easy to dismiss, and can't tell a driver from a passenger. Fleets pay for the resulting accidents through insurance, vehicle damage and missed shifts — but have no enforcement point inside the apps their riders already use.
+## Important limitations
 
-## What the SDK does
+- The browser simulator uses simulated speed and GPS coordinates, not live phone sensors.
+- Real Android / React Native driver-app integration is not implemented.
+- The insurer payload's `signature` and `encryptedBlob` are demo Base64 fields, **not cryptographic signing or encryption**. Do not use them for insurer verification or treat them as tamper-proof.
+- Hotspot coordinates are prototype seed data and must be validated against an authoritative, maintained dataset before operational use.
+- Distance is accumulated from plausible sequential GPS fixes; it is still a prototype metric and needs field validation.
 
-DriveSafe embeds inside the fleet's driver app and enforces touch discipline based on live vehicle speed:
+## Run locally
 
-- **Passive speed telematics** — ingests a speed/GPS/accelerometer stream (`processTelematics`), tracks peak and average speed, distance and hotspot transits per session.
-- **Touch shield above 15 km/h** — while the vehicle moves, taps on restricted UI (chat, earnings, profile) are intercepted and logged as infractions; navigation map and SOS stay touchable.
-- **Stationary debounce** — when speed drops to 0 (e.g. at a red light), the screen stays locked for a configurable 4-second countdown before unlocking.
-- **Emergency punch-through** — SOS and emergency-dispatch targets are always allowed, under any speed condition.
-- **Accident-hotspot geofencing** — built-in Haversine geofence engine with a seed matrix of six Bengaluru Traffic Police accident blackspots; inside a hotspot the strike policy switches to zero-tolerance (first infraction = rating penalty).
-- **Strike state machine** — 3 warning strikes in standard zones, then a driver-rating penalty; zero-tolerance mode inside hotspots; safety score tracked per session.
-- **Insurer payload export** — `generateInsurerAuditPayload()` emits a structured session report (infractions, coordinates, speeds, hotspot transits) designed for fleet underwriters.
-
-> **Note on the payload format:** the current signature/`encryptedBlob` fields use a **demo base64 encoding**, not cryptographic signing or encryption. Real payload signing (HMAC or similar, key held server-side) is on the roadmap. Do not treat current payloads as tamper-proof.
-
-## Quickstart & simulator
-
-Requires Node.js 18+.
+Requires Node.js 22.12+.
 
 ```bash
 git clone https://github.com/tony2613/DriveSafe.git
 cd DriveSafe
-npm install
+npm ci
 npm run dev
 ```
 
-Then open the printed local URL to use the interactive Telematics Cockpit: drag vehicle speed, switch GPS location between standard and blackspot zones, fire test scenarios (red-light stop, blocked tap, SOS at speed), and export a sample insurer payload.
+## Validate and build
+
+```bash
+npm run build
+```
+
+This runs TypeScript checking and creates the production site in `dist/`.
+
+## Deploy to Render
+
+A `render.yaml` Blueprint is included for a Render Static Site.
+
+1. Push this repository branch to GitHub.
+2. In Render, choose **New → Blueprint** and connect `tony2613/DriveSafe`.
+3. Select the `stabilize-render-deploy` branch while reviewing the Blueprint.
+4. Confirm the `drivesafe-demo` Static Site service and deploy.
+5. Open the generated `onrender.com` HTTPS URL on your phone. Add it to your home screen for a clean demo shortcut.
+
+The Blueprint runs `npm ci && npm run build`, publishes `dist/`, and rewrites routes to `index.html`.
 
 ## Project structure
 
 ```
 DriveSafe/
 ├── sdk/
-│   ├── types.ts       # Core TypeScript data contracts & payload models
-│   ├── hotspots.ts    # BTP accident blackspot matrix & Haversine geofence engine
-│   ├── engine.ts      # State machine, touch-shield evaluation, debounce timer
-│   └── index.ts       # SDK public entrypoint (createDriveSafeSDK)
-├── index.html         # Interactive simulator web app
-├── main.ts            # Simulator wiring and event dispatch
-├── style.css          # Simulator UI
-└── package.json       # Project configuration (Vite + TypeScript)
-```
-
-## Configuration
-
-```ts
-createDriveSafeSDK({
-  speedThresholdKmh: 15,        // shield engages at/above this speed
-  stationaryDebounceSeconds: 4, // unlock delay after stopping
-  zeroToleranceInHotspots: true,
-  maxWarningStrikes: 3
-});
+│   ├── types.ts
+│   ├── hotspots.ts
+│   ├── engine.ts
+│   └── index.ts
+├── index.html
+├── main.ts
+├── style.css
+├── package.json
+├── package-lock.json
+├── tsconfig.json
+└── render.yaml
 ```
 
 ## Roadmap
 
-- [ ] React Native / Android SDK wrapper for real driver apps
-- [ ] Real telematics sources (GPS + fused location) instead of simulator input
-- [ ] Cryptographically signed insurer payloads
-- [ ] Hotspot matrix as a remotely-updatable dataset (any city)
-- [ ] Fleet dashboard: driver safety scores, infraction analytics
+- [ ] Automated unit and integration tests for state transitions and telemetry.
+- [ ] Real GPS / fused-location adapter and Android SDK wrapper.
+- [ ] React Native integration example.
+- [ ] Server-side cryptographic signing and secure telemetry ingestion.
+- [ ] Remotely maintained hotspot dataset.
+- [ ] Fleet dashboard and insurer integrations.
 
 ## License
 

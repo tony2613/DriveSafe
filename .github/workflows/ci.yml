@@ -1,0 +1,22 @@
+name: Build and typecheck
+
+on:
+  push:
+    branches: [main, stabilize-render-deploy]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck and production build
+        run: npm run build
+      - name: SDK regression tests
+        run: npx --yes tsx@4.20.6 --test tests/*.test.ts
